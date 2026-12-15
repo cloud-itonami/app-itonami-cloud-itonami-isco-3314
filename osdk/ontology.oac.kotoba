@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isco-3314
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.statisticalanalysispractice.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isco-3314")
+  (:iri-base "https://itonami.cloud/ns/statistical-analysis-practice#")
+
+  (class :statistical-analysis-practice/DatasetIntakeRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:statistical-analysis-practice/DomainGovernedArtifact])
+    (:primary-key :statistical-analysis-practice/entityId)
+    (:required [:statistical-analysis-practice/entityId :statistical-analysis-practice/sourceDescription :statistical-analysis-practice/formatCode :statistical-analysis-practice/rowCount :statistical-analysis-practice/intakeTimestamp :statistical-analysis-practice/processingComplete])
+    (:invariant "Every state transition must produce exactly one AuditLedgerEntry before the next node executes.")
+    (:meaning "State-graph orchestrator that sequences :intake -> :advise -> :govern -> :decide -> :commit with interrupt points for :request-approval and"))
+
+  (class :statistical-analysis-practice/AnalysisAdvisorOutput
+    (:extends [:kotoba/Resource])
+    (:implements [:statistical-analysis-practice/DomainGovernedArtifact])
+    (:primary-key :statistical-analysis-practice/entityId)
+    (:required [:statistical-analysis-practice/entityId :statistical-analysis-practice/recommendedMethod :statistical-analysis-practice/confidenceLevel :statistical-analysis-practice/narrativeSummary :statistical-analysis-practice/generatedTimestamp])
+    (:invariant "ConfidenceLevel must always be in the closed interval [0.0, 1.0].")
+    (:meaning "Statistical recommendation engine that evaluates dataset characteristics and proposes methods with confidence bounds."))
+
+  (class :statistical-analysis-practice/GovernorDecisionRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:statistical-analysis-practice/DomainGovernedArtifact])
+    (:primary-key :statistical-analysis-practice/entityId)
+    (:required [:statistical-analysis-practice/entityId :statistical-analysis-practice/decisionCode :statistical-analysis-practice/governorRationale :statistical-analysis-practice/hardConstraintTriggered :statistical-analysis-practice/decisionTimestamp])
+    (:invariant "A governor decision with hardConstraintTriggered=true must never result in a commit decision.")
+    (:meaning "Independent governance node that enforces policy constraints and decides whether to commit, hold, or escalate an analysis run."))
+
+  (class :statistical-analysis-practice/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:statistical-analysis-practice/DomainGovernedArtifact])
+    (:primary-key :statistical-analysis-practice/entityId)
+    (:required [:statistical-analysis-practice/entityId :statistical-analysis-practice/eventType :statistical-analysis-practice/actorNodeId :statistical-analysis-practice/payloadHash :statistical-analysis-practice/recordedTimestamp])
+    (:invariant "Each entry's payloadHash must be verifiable against the preceding entry's hash to ensure chain integrity.")
+    (:meaning "Append-only, hash-chained ledger providing tamper-evident provenance for all state-graph events."))
+
+  (class :statistical-analysis-practice/ReportPrintJob
+    (:extends [:kotoba/Resource])
+    (:implements [:statistical-analysis-practice/DomainGovernedArtifact])
+    (:primary-key :statistical-analysis-practice/entityId)
+    (:required [:statistical-analysis-practice/entityId :statistical-analysis-practice/reportTitle :statistical-analysis-practice/pageCount :statistical-analysis-practice/printStatus :statistical-analysis-practice/dispatchedTimestamp])
+    (:invariant "A ReportPrintJob may only be dispatched when its authorizing GovernorDecisionRecord has decisionCode='commit'.")
+    (:meaning "Physical-AI robot that receives print jobs and produces physical or digital report outputs."))
+
+  (class :statistical-analysis-practice/PracticeOperatorProfile
+    (:extends [:kotoba/Resource])
+    (:implements [:statistical-analysis-practice/DomainGovernedArtifact])
+    (:primary-key :statistical-analysis-practice/entityId)
+    (:required [:statistical-analysis-practice/entityId :statistical-analysis-practice/operatorName :statistical-analysis-practice/approvalAuthorityLevel :statistical-analysis-practice/activeStatus :statistical-analysis-practice/lastActiveTimestamp])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "Profile of a human operator who can approve escalated analyses or override governor decisions."))
+
+  (relation :statistical-analysis-practice/datasetIntakeToAdvisorOutput
+    (:from :statistical-analysis-practice/DatasetIntakeRecord)
+    (:to :statistical-analysis-practice/AnalysisAdvisorOutput)
+    (:foreign-key :statistical-analysis-practice/entityId))
+
+  (relation :statistical-analysis-practice/advisorOutputToGovernorDecision
+    (:from :statistical-analysis-practice/AnalysisAdvisorOutput)
+    (:to :statistical-analysis-practice/GovernorDecisionRecord)
+    (:foreign-key :statistical-analysis-practice/entityId))
+
+  (relation :statistical-analysis-practice/governorDecisionToAuditLedgerEntry
+    (:from :statistical-analysis-practice/GovernorDecisionRecord)
+    (:to :statistical-analysis-practice/AuditLedgerEntry)
+    (:foreign-key :statistical-analysis-practice/entityId))
+
+  (relation :statistical-analysis-practice/governorDecisionToReportPrintJob
+    (:from :statistical-analysis-practice/GovernorDecisionRecord)
+    (:to :statistical-analysis-practice/ReportPrintJob)
+    (:foreign-key :statistical-analysis-practice/entityId))
+
+  (relation :statistical-analysis-practice/practiceOperatorToGovernorDecision
+    (:from :statistical-analysis-practice/PracticeOperatorProfile)
+    (:to :statistical-analysis-practice/GovernorDecisionRecord)
+    (:foreign-key :statistical-analysis-practice/entityId))
+
+  (action :statistical-analysis-practice/register-dataset-intake
+    (:target :statistical-analysis-practice/DatasetIntakeRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates a new DatasetIntakeRecord when the robot captures a dataset for processing."))
+
+  (action :statistical-analysis-practice/generate-advisor-output
+    (:target :statistical-analysis-practice/AnalysisAdvisorOutput)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Produces an AnalysisAdvisorOutput from a completed dataset intake, invoking the statistical recommendation engine."))
+
+  (action :statistical-analysis-practice/issue-governor-decision
+    (:target :statistical-analysis-practice/GovernorDecisionRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Records a governor decision (commit, hold, escalate, reject) on an analysis run based on advisor output and policy constraints."))
+
+  (action :statistical-analysis-practice/append-audit-ledger-entry
+    (:target :statistical-analysis-practice/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Appends an immutable entry to the audit ledger capturing a state-graph transition event."))
+
+  (action :statistical-analysis-practice/dispatch-report-print-job
+    (:target :statistical-analysis-practice/ReportPrintJob)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Queues a report for printing by the report-printing robot after a governor commit decision."))
+
+  (action :statistical-analysis-practice/approve-escalated-decision
+    (:target :statistical-analysis-practice/GovernorDecisionRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Allows a PracticeOperatorProfile to approve or override a governor decision that was escalated for human-in-the-loop review."))
+
+)
