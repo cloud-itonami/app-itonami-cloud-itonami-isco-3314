@@ -1,6 +1,6 @@
-export { AnalysisAdvisorOutput } from './objects/AnalysisAdvisorOutput.js';
-export { AuditLedgerEntry } from './objects/AuditLedgerEntry.js';
-export { DatasetIntakeRecord } from './objects/DatasetIntakeRecord.js';
-export { GovernorDecisionRecord } from './objects/GovernorDecisionRecord.js';
-export { PracticeOperatorProfile } from './objects/PracticeOperatorProfile.js';
-export { ReportPrintJob } from './objects/ReportPrintJob.js';
+export { RepositoryAnchor } from './objects/RepositoryAnchor.js';
+export { Isco3314ConceptNode } from './objects/Isco3314ConceptNode.js';
+export { Isco3314CrosswalkEdge } from './objects/Isco3314CrosswalkEdge.js';
+export { Isco3314Receipt } from './objects/Isco3314Receipt.js';
+export { Isco3314SchemeEntry } from './objects/Isco3314SchemeEntry.js';
+export { BunruiTaikeiScheme } from './objects/BunruiTaikeiScheme.js';
